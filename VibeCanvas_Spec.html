@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCanvas — Product Spec</title>
+<style>
+  :root {
+    --bg: #0A0A0F; --surface: #13132A; --accent: #7B2FBE; --accent2: #E040FB;
+    --text: #F0F0F8; --muted: #888899; --code-bg: #0D0D1F; --border: #2A2A4A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.7; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  /* COVER */
+  .cover { text-align: center; padding: 60px 0 40px; border-bottom: 1px solid var(--border); margin-bottom: 40px; }
+  .cover h1 { font-size: 52px; font-weight: 800; background: linear-gradient(135deg, #E040FB, #7B2FBE); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .cover .sub { font-size: 18px; color: var(--muted); margin-top: 8px; }
+  .cover .tags { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .tag { background: var(--surface); border: 1px solid var(--accent); color: var(--accent2); padding: 4px 14px; border-radius: 20px; font-size: 13px; }
+
+  /* TOC */
+  .toc { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; margin-bottom: 40px; }
+  .toc h3 { color: var(--accent2); margin-bottom: 14px; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+  .toc a { display: block; color: var(--muted); text-decoration: none; padding: 3px 0; font-size: 14px; }
+  .toc a:hover { color: var(--accent2); }
+  .toc a span { color: var(--accent); margin-right: 10px; font-weight: 700; }
+
+  /* SECTIONS */
+  .section { margin-bottom: 52px; }
+  h2 { font-size: 26px; font-weight: 700; color: var(--text); padding-bottom: 10px; border-bottom: 2px solid var(--accent); margin-bottom: 20px; }
+  h2 .num { color: var(--accent2); margin-right: 10px; }
+  h3 { font-size: 17px; font-weight: 700; color: var(--accent2); margin: 24px 0 10px; }
+  p { color: #C8C8E0; margin-bottom: 12px; }
+
+  /* LISTS */
+  ul { padding-left: 0; list-style: none; margin-bottom: 14px; }
+  ul li { padding: 4px 0 4px 22px; position: relative; color: #C8C8E0; }
+  ul li::before { content: "▸"; position: absolute; left: 0; color: var(--accent); }
+  ul li b { color: var(--text); }
+
+  /* CODE */
+  pre { background: var(--code-bg); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 16px 20px; overflow-x: auto; margin: 14px 0; }
+  code { font-family: 'Courier New', monospace; font-size: 13px; color: #A8C8FF; line-height: 1.8; }
+  .prompt-box { background: #0A0018; border: 1px solid var(--accent2); border-radius: 10px; padding: 20px; margin: 14px 0; }
+  .prompt-box code { color: #D0B8FF; }
+
+  /* TABLES */
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 13px; }
+  th { background: #1A1A3A; color: var(--accent2); text-align: left; padding: 10px 14px; border: 1px solid var(--border); }
+  td { padding: 9px 14px; border: 1px solid var(--border); color: #C8C8E0; vertical-align: top; }
+  tr:nth-child(even) td { background: #0F0F22; }
+
+  /* STYLE CARDS */
+  .style-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+  .style-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .style-card .style-name { font-weight: 700; color: var(--accent2); font-size: 15px; margin-bottom: 6px; }
+  .style-card .style-mood { font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .style-card p { font-size: 13px; color: var(--muted); margin: 0; }
+
+  /* PHASE STEPS */
+  .phase { background: var(--surface); border-radius: 10px; padding: 18px 20px; margin: 10px 0; border-left: 3px solid var(--accent); }
+  .phase .phase-label { font-size: 11px; color: var(--accent2); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .phase ol { padding-left: 20px; color: #C8C8E0; font-size: 14px; }
+  .phase ol li { padding: 3px 0; }
+
+  /* RESUME BOX */
+  .resume-box { background: #080814; border: 2px solid var(--accent2); border-radius: 12px; padding: 24px; margin-top: 20px; }
+  .resume-box .label { color: var(--accent2); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; font-weight: 700; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+  @media(max-width:600px){ .style-grid{ grid-template-columns:1fr; } h2{font-size:20px;} .cover h1{font-size:36px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- COVER -->
+  <div class="cover">
+    <h1>🎵 VibeCanvas</h1>
+    <div class="sub">Music Visualizer — Full Product Specification</div>
+    <div class="tags">
+      <span class="tag">Single HTML File</span>
+      <span class="tag">No Backend</span>
+      <span class="tag">8 Built-in Styles</span>
+      <span class="tag">AI Plugin System</span>
+      <span class="tag">WhatsApp Status Export</span>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <h3>Contents</h3>
+    <a href="#s1"><span>1</span> Product Overview</a>
+    <a href="#s2"><span>2</span> Technical Architecture</a>
+    <a href="#s3"><span>3</span> 8 Built-in Visualizer Styles</a>
+    <a href="#s4"><span>4</span> AI Plugin System</a>
+    <a href="#s5"><span>5</span> Export Engine — WhatsApp Status</a>
+    <a href="#s6"><span>6</span> UI / UX Design Specification</a>
+    <a href="#s7"><span>7</span> Build Sequence</a>
+    <a href="#s8"><span>8</span> Known Limitations</a>
+    <a href="#s9"><span>9</span> Resume Prompt for New Chat</a>
+  </div>
+
+  <!-- S1: OVERVIEW -->
+  <div class="section" id="s1">
+    <h2><span class="num">1</span>Product Overview</h2>
+    <p>VibeCanvas is a <b>single self-contained HTML file</b> that transforms any music file into a stunning real-time animated visual experience. Users upload audio, choose an animation style, and watch the music come alive. They can record and export any 30-second clip as a video for WhatsApp Status.</p>
+    <p>The entire app runs in the browser — no server, no install, no login. One HTML file shared over WhatsApp runs on anyone's phone or PC.</p>
+
+    <h3>Core Value Propositions</h3>
+    <ul>
+      <li><b>Zero friction</b> — one HTML file, share anywhere, works offline after first load</li>
+      <li><b>Beautiful by default</b> — 8 hand-crafted built-in visualizer styles</li>
+      <li><b>Infinite variety</b> — AI Plugin System lets users generate any style via ChatGPT/Gemini</li>
+      <li><b>WhatsApp-native export</b> — 9:16 portrait, 30-second clips, direct download</li>
+      <li><b>Tablet optimized</b> — designed for Android Chrome, works on any modern browser</li>
+    </ul>
+  </div>
+
+  <hr class="divider">
+
+  <!-- S2: ARCHITECTURE -->
+  <div class="section" id="s2">
+    <h2><span class="num">2</span>Technical Architecture</h2>
+
+    <h3>Single File Structure</h3>
+    <pre><code>index.html
+├── &lt;head&gt;
+│   ├── CSS (inline &lt;style&gt; block)
+│   └── Optional CDN: Three.js (only if needed)
+├── &lt;body&gt;
+│   ├── #upload-screen     — landing / file picker
+│   ├── #player-screen     — main visualizer + controls
+│   └── #export-panel      — clip trimmer + record button
+└── &lt;script&gt;
+    ├── AudioEngine        — Web Audio API, AnalyserNode
+    ├── VisualizerRuntime  — 8 built-in styles, style switcher
+    ├── PluginSandbox      — iframe executor + postMessage bridge
+    ├── ExportEngine       — MediaRecorder + download
+    └── UIController       — screen transitions, controls</code></pre>
+
+    <h3>Browser APIs Used</h3>
+    <table>
+      <tr><th>API</th><th>Purpose</th><th>Support</th></tr>
+      <tr><td>Web Audio API — AnalyserNode</td><td>FFT frequency + waveform data every frame</td><td>All modern browsers</td></tr>
+      <tr><td>Canvas 2D API</td><td>Drawing all animations</td><td>Universal</td></tr>
+      <tr><td>MediaRecorder API</td><td>Record canvas + audio to WebM</td><td>Chrome, Android Chrome, Firefox</td></tr>
+      <tr><td>File API + FileReader</td><td>Read uploaded audio file</td><td>Universal</td></tr>
+      <tr><td>iframe + postMessage</td><td>Sandboxed AI plugin execution</td><td>Universal</td></tr>
+      <tr><td>URL.createObjectURL</td><td>Create downloadable video blob</td><td>Universal</td></tr>
+    </table>
+
+    <h3>Audio Data Pipeline</h3>
+    <p>Every animation frame, the app reads from the AnalyserNode and pre-computes named bands:</p>
+    <pre><code>frequencyData  = Uint8Array[256]  — FFT output, 0–255 per bin
+timeData       = Uint8Array[256]  — raw waveform amplitude
+
+bass    = average of bins   0–10   (20Hz – 250Hz)
+mid     = average of bins  11–100  (250Hz – 4kHz)
+treble  = average of bins 101–255  (4kHz – 20kHz)
+energy  = overall average of all bins
+
+→ These 4 values + raw arrays passed to every visualizer every frame</code></pre>
+  </div>
+
+  <hr class="divider">
+
+  <!-- S3: STYLES -->
+  <div class="section" id="s3">
+    <h2><span class="num">3</span>8 Built-in Visualizer Styles</h2>
+    <p>All 8 styles are pre-coded in the HTML. Each implements the same internal interface. All are 9:16 portrait optimized.</p>
+
+    <div class="style-grid">
+      <div class="style-card">
+        <div class="style-name">1. Aurora — Northern Lights</div>
+        <div class="style-mood">Cinematic · Emotional</div>
+        <p>Flowing silk waves that breathe with bass. Colors shift purple→teal→gold by frequency. Dark starfield background. Best for ambient, pop, ballads.</p>
+      </div>
+      <div class="style-card">
+        <div class="style-name">2. Pulse City — Neon Cityscape</div>
+        <div class="style-mood">Cyberpunk · High Energy</div>
+        <p>Silhouette skyline, building heights = bass. Neon reflections on wet ground below. Rain particles faster on high energy. Best for EDM, hip-hop.</p>
+      </div>
+      <div class="style-card">
+        <div class="style-name">3. Galaxy Core — Particle Universe</div>
+        <div class="style-mood">Cosmic · Hypnotic</div>
+        <p>2000–5000 particles orbit a glowing center. Bass = shockwave pushes them out, gravity pulls back. Particle hue = frequency bin. Works for any genre.</p>
+      </div>
+      <div class="style-card">
+        <div class="style-name">4. Ink Drop — Fluid Simulation</div>
+        <div class="style-mood">Organic · Painterly</div>
+        <p>Dark canvas, colored ink blooms on each beat using noise + radial gradients. Colors bleed into each other. Best for lo-fi, jazz, soul.</p>
+      </div>
+      <div class="style-card">
+        <div class="style-name">5. Mirror Bloom — Kaleidoscope</div>
+        <div class="style-mood">Mesmerizing · Universal</div>
+        <p>Frequency bars reflected into 6-fold kaleidoscope. Slow rotation, speed proportional to tempo. HSL hue cycles with energy. Works for any genre.</p>
+      </div>
+      <div class="style-card">
+        <div class="style-name">6. Heartbeat — EKG + Shockwaves</div>
+        <div class="style-mood">Raw · Powerful</div>
+        <p>Single line spikes on beat like ECG. Concentric shockwaves emit from center. Minimalist white/neon on black. Best for vocals-forward music.</p>
+      </div>
+      <div class="style-card">
+        <div class="style-name">7. DNA Helix — 3D Strand</div>
+        <div class="style-mood">Futuristic · Scientific</div>
+        <p>Double helix rotates in 2D perspective. Each node pulses by frequency bin. Cold blues when quiet, hot reds when loud. Best for electronic, techno.</p>
+      </div>
+      <div class="style-card">
+        <div class="style-name">8. Sand Mandala — Sacred Geometry</div>
+        <div class="style-mood">Meditative · Unique</div>
+        <p>Chladni + Lissajous patterns. Geometry rearranges on beat drops. Sand-gold on dark. Best for classical, ambient, devotional music.</p>
+      </div>
+    </div>
+
+    <h3>Internal Visualizer Interface (all 8 styles implement this)</h3>
+    <pre><code>const MyStyle = {
+  init(canvas, audioContext, analyserNode) {
+    // called once — setup state, buffers, clear canvas
+  },
+  render(frequencyData, timeData, bass, mid, treble, energy, currentTime) {
+    // called ~60fps — draw one frame
+  },
+  destroy() {
+    // cleanup — cancel loops, free memory
+  }
+};</code></pre>
+  </div>
+
+  <hr class="divider">
+
+  <!-- S4: AI PLUGIN -->
+  <div class="section" id="s4">
+    <h2><span class="num">4</span>AI Plugin System</h2>
+    <p>Users can generate entirely new visualizer styles using ChatGPT, Gemini, or Claude. The app provides a master prompt → user pastes it into any AI → gets back one JS code block → pastes into app → runs live instantly.</p>
+
+    <h3>Plugin Contract (window.VisualizerPlugin)</h3>
+    <pre><code>window.VisualizerPlugin = {
+  name: 'My Plugin Name',
+  description: 'One sentence description',
+  styles: ['Style A', 'Style B', 'Style C', 'Style D'],
+  activeStyle: 0,
+
+  init(canvas, audioContext, analyserNode) {
+    // setup — runs once
+  },
+
+  render(frequencyData, timeData, bass, mid, treble, energy, currentTime) {
+    // called every frame — draw animation
+    // frequencyData, timeData = Uint8Array[256]
+    // bass, mid, treble, energy = 0–255 numbers
+    // currentTime = audio playback seconds
+  },
+
+  switchStyle(index) {
+    this.activeStyle = index;  // app calls this when user picks a sub-style
+  },
+
+  destroy() {
+    // cleanup
+  }
+};</code></pre>
+
+    <h3>Sandbox Security (iframe isolation)</h3>
+    <pre><code>&lt;iframe id="plugin-sandbox" sandbox="allow-scripts"&gt;&lt;/iframe&gt;
+
+// Plugin code: NO access to parent DOM, no network, no localStorage
+// Communication via postMessage only:
+
+// App → Plugin every frame:
+sandbox.contentWindow.postMessage({
+  type: 'AUDIO_FRAME',
+  frequencyData: Array.from(freqData),
+  timeData: Array.from(timeData),
+  bass, mid, treble, energy, currentTime
+}, '*');</code></pre>
+
+    <h3>The Master Prompt (show this to user, they copy it to any AI)</h3>
+    <div class="prompt-box">
+      <pre><code>You are a creative JavaScript music visualizer developer.
+Create a self-contained music visualizer plugin for a web app.
+
+OUTPUT RULES (STRICT):
+- Return ONE single JavaScript code block, nothing else
+- No imports, no require(), no ES6 modules
+- No external libraries — only vanilla JS + Canvas 2D API
+- Assign window.VisualizerPlugin exactly as the interface below
+- Include 4–5 distinct sub-styles inside one plugin
+- Canvas is 9:16 portrait (e.g. 720x1280)
+- Optimize for mobile (no loops over 10,000 iterations)
+
+REQUIRED INTERFACE:
+window.VisualizerPlugin = {
+  name: 'Your Plugin Name',
+  description: 'Brief description',
+  styles: ['Name1','Name2','Name3','Name4'],
+  activeStyle: 0,
+  init(canvas, audioContext, analyserNode) { ... },
+  render(freqData, timeData, bass, mid, treble, energy, time) { ... },
+  switchStyle(index) { this.activeStyle = index; },
+  destroy() { ... }
+};
+
+AUDIO DATA:
+- freqData: Uint8Array[256] — FFT bins 0–255
+- timeData: Uint8Array[256] — raw waveform 0–255
+- bass: avg bins 0–10 (0–255)
+- mid: avg bins 11–100 (0–255)
+- treble: avg bins 101–255 (0–255)
+- energy: overall avg (0–255)
+- time: playback seconds (float)
+
+CREATIVE DIRECTION:
+Make 4–5 visually distinct, premium-feeling sub-styles.
+Think: particle systems, fluid sims, geometric patterns,
+color field animations. Each style = different visual genre.
+Prioritize beauty. Make beats feel visceral and satisfying.</code></pre>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- S5: EXPORT -->
+  <div class="section" id="s5">
+    <h2><span class="num">5</span>Export Engine — WhatsApp Status</h2>
+
+    <table>
+      <tr><th>Parameter</th><th>Value</th><th>Reason</th></tr>
+      <tr><td>Aspect Ratio</td><td>9:16 portrait</td><td>WhatsApp Status native format</td></tr>
+      <tr><td>Canvas Size</td><td>720 × 1280 px</td><td>HD, mobile-friendly file size</td></tr>
+      <tr><td>Max Duration</td><td>30 seconds</td><td>WhatsApp Status video limit</td></tr>
+      <tr><td>Output Format</td><td>WebM (VP9 + Opus)</td><td>Best MediaRecorder support on Android Chrome</td></tr>
+      <tr><td>Target File Size</td><td>&lt; 15 MB</td><td>WhatsApp video upload limit</td></tr>
+      <tr><td>Video Bitrate</td><td>2.5 Mbps</td><td>HD quality within size limit</td></tr>
+      <tr><td>Frame Rate</td><td>30 fps</td><td>Smooth but file-size conscious</td></tr>
+    </table>
+
+    <h3>Export User Flow</h3>
+    <ol style="padding-left:20px; color:#C8C8E0; line-height:2.2;">
+      <li>User taps <b>Export</b> button during playback</li>
+      <li>Export panel slides up as bottom sheet</li>
+      <li>User drags <b>start handle</b> and sets <b>duration</b> (1–30 seconds)</li>
+      <li>User taps <b>Record</b> — app seeks audio to start point</li>
+      <li>Progress bar shows recording countdown</li>
+      <li>At end time — recording stops, download begins automatically</li>
+      <li>File saved as <code>vibecanvas-clip.webm</code> to device Downloads</li>
+    </ol>
+
+    <h3>MediaRecorder Implementation</h3>
+    <pre><code>// Combine canvas video stream + audio stream
+const canvasStream = canvas.captureStream(30);  // 30fps video
+const audioDest = audioContext.createMediaStreamDestination();
+sourceNode.connect(audioDest);
+
+const combined = new MediaStream([
+  ...canvasStream.getVideoTracks(),
+  ...audioDest.stream.getAudioTracks()
+]);
+
+const recorder = new MediaRecorder(combined, {
+  mimeType: 'video/webm;codecs=vp9,opus',
+  videoBitsPerSecond: 2500000
+});
+
+const chunks = [];
+recorder.ondataavailable = e => chunks.push(e.data);
+recorder.onstop = () => {
+  const blob = new Blob(chunks, { type: 'video/webm' });
+  const url = URL.createObjectURL(blob);
+  // trigger download
+  const a = document.createElement('a');
+  a.href = url; a.download = 'vibecanvas-clip.webm'; a.click();
+};</code></pre>
+  </div>
+
+  <hr class="divider">
+
+  <!-- S6: UI -->
+  <div class="section" id="s6">
+    <h2><span class="num">6</span>UI / UX Design Specification</h2>
+
+    <h3>Design Tokens</h3>
+    <table>
+      <tr><th>Token</th><th>Value</th><th>Usage</th></tr>
+      <tr><td>Background</td><td>#0A0A0F</td><td>Main app background</td></tr>
+      <tr><td>Surface</td><td>#13132A</td><td>Cards, panels, modals</td></tr>
+      <tr><td>Accent Primary</td><td>#7B2FBE</td><td>Buttons, active state</td></tr>
+      <tr><td>Accent Glow</td><td>#E040FB</td><td>Neon glows, beat pulses, labels</td></tr>
+      <tr><td>Text Primary</td><td>#F0F0F8</td><td>Headings, important text</td></tr>
+      <tr><td>Text Muted</td><td>#888899</td><td>Labels, secondary info</td></tr>
+      <tr><td>Font Display</td><td>Space Grotesk (Google Fonts)</td><td>App name, headings</td></tr>
+      <tr><td>Font Body</td><td>Inter (Google Fonts)</td><td>Controls, labels, UI text</td></tr>
+    </table>
+
+    <h3>Screen 1 — Upload</h3>
+    <ul>
+      <li>Full-screen centered layout, dark background</li>
+      <li>App name in large display font with subtle purple glow</li>
+      <li>Large dashed drop-zone: "Drop music here or tap to upload"</li>
+      <li>Accepts: MP3, WAV, OGG, M4A, AAC, FLAC</li>
+      <li>Subtle animated aurora in background even before music loads</li>
+    </ul>
+
+    <h3>Screen 2 — Player</h3>
+    <ul>
+      <li>Canvas fills full screen (9:16 portrait, letterboxed in landscape)</li>
+      <li>Floating bottom control bar (semi-transparent blur backdrop):</li>
+      <li>Play/Pause (large centered), seek bar with time display</li>
+      <li>Horizontal scrollable style pills: Aurora · Pulse City · Galaxy · ...</li>
+      <li><b>AI Plugin</b> button opens plugin modal</li>
+      <li><b>Export</b> button glows purple, bottom right</li>
+      <li>Tap canvas → hide/show controls (fullscreen mode)</li>
+    </ul>
+
+    <h3>Screen 3 — Export Panel (bottom sheet)</h3>
+    <ul>
+      <li>Timeline bar of full track with two draggable handles</li>
+      <li>Live duration display: "0:12 → 0:42 = 30s"</li>
+      <li>Warning badge if duration &gt; 30s</li>
+      <li><b>Preview</b> button — plays selected clip without recording</li>
+      <li><b>Record</b> button — glows red, shows countdown during recording</li>
+    </ul>
+
+    <h3>AI Plugin Modal</h3>
+    <ul>
+      <li>Two tabs: <b>Get Prompt</b> and <b>Paste Code</b></li>
+      <li>Get Prompt: shows master prompt in scrollable box + Copy button</li>
+      <li>Paste Code: large textarea + Load Plugin button</li>
+      <li>Validates window.VisualizerPlugin interface on load</li>
+      <li>Success: shows plugin name + sub-style buttons</li>
+      <li>Error: "Plugin code seems invalid — try regenerating"</li>
+    </ul>
+  </div>
+
+  <hr class="divider">
+
+  <!-- S7: BUILD SEQUENCE -->
+  <div class="section" id="s7">
+    <h2><span class="num">7</span>Recommended Build Sequence</h2>
+
+    <div class="phase">
+      <div class="phase-label">Phase 1 — Core Audio + First Style</div>
+      <ol>
+        <li>Upload screen — file picker, FileReader, create Audio element</li>
+        <li>Web Audio API — AudioContext, source node, AnalyserNode (FFT 512)</li>
+        <li>Animation loop — requestAnimationFrame, read freq + time data, compute bass/mid/treble/energy</li>
+        <li>Build Style 5 (Mirror Bloom) first — simplest + universally beautiful</li>
+        <li>Play / pause / seek controls</li>
+      </ol>
+    </div>
+
+    <div class="phase">
+      <div class="phase-label">Phase 2 — All 8 Styles + Style Switcher</div>
+      <ol>
+        <li>Build remaining 7 styles one by one</li>
+        <li>Style switcher — horizontal scrollable pills</li>
+        <li>Polish UI — design tokens, fonts, control bar</li>
+      </ol>
+    </div>
+
+    <div class="phase">
+      <div class="phase-label">Phase 3 — Export Engine</div>
+      <ol>
+        <li>MediaRecorder — combine canvas stream + audio stream</li>
+        <li>Export panel UI — timeline, drag handles, record button</li>
+        <li>Test WebM download + verify WhatsApp plays it</li>
+      </ol>
+    </div>
+
+    <div class="phase">
+      <div class="phase-label">Phase 4 — AI Plugin System</div>
+      <ol>
+        <li>iframe sandbox setup + postMessage audio bridge</li>
+        <li>Plugin validator — check window.VisualizerPlugin on load</li>
+        <li>Plugin modal UI — Get Prompt + Paste Code tabs</li>
+        <li>Full cycle test: ChatGPT → paste code → runs in app</li>
+      </ol>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- S8: LIMITATIONS -->
+  <div class="section" id="s8">
+    <h2><span class="num">8</span>Known Limitations &amp; Solutions</h2>
+    <table>
+      <tr><th>Limitation</th><th>Impact</th><th>Solution</th></tr>
+      <tr><td>iOS Safari blocks MediaRecorder on canvas</td><td>Export won't work on iPhone</td><td>Show warning: "Export works best on Android Chrome"</td></tr>
+      <tr><td>WebM not playable everywhere</td><td>Some devices may not play it</td><td>Mention VLC; try MP4 fallback if browser supports it</td></tr>
+      <tr><td>Heavy animations lag on low-end phones</td><td>Dropped frames in recording</td><td>Add Performance Mode toggle (reduce particle count)</td></tr>
+      <tr><td>iframe sandbox blocks canvas.captureStream inside plugin</td><td>Plugin export may not work</td><td>Mirror plugin canvas to main canvas via ImageData postMessage</td></tr>
+      <tr><td>Audio context needs user gesture</td><td>Autoplay blocked by browser</td><td>All audio init inside click/tap handler — already standard</td></tr>
+      <tr><td>30s HD clip can exceed 15MB</td><td>WhatsApp rejects upload</td><td>Reduce bitrate to 1.5Mbps; show estimated file size before download</td></tr>
+    </table>
+  </div>
+
+  <hr class="divider">
+
+  <!-- S9: RESUME PROMPT -->
+  <div class="section" id="s9">
+    <h2><span class="num">9</span>Resume Prompt for New Chat</h2>
+    <p>Copy this entire block and paste it as your first message in a new Claude conversation to resume building:</p>
+    <div class="resume-box">
+      <div class="label">▸ Copy this prompt</div>
+      <pre><code>Build VibeCanvas — a single HTML file music visualizer app.
+
+CORE REQUIREMENTS:
+- Single self-contained index.html (no external files needed)
+- Web Audio API + Canvas 2D for real-time visualization
+- 8 built-in animation styles (list below)
+- AI Plugin System: user pastes JS code, runs in sandboxed iframe
+- Export engine: MediaRecorder, 9:16 portrait, 30s max, WebM download
+- WhatsApp Status optimized (720x1280px canvas)
+
+8 BUILT-IN STYLES:
+1. Aurora        — Northern lights waves, dark starfield
+2. Pulse City    — Neon cityscape, rain particles, reflections
+3. Galaxy Core   — Particle universe, gravity + shockwave on beat
+4. Ink Drop      — Organic fluid ink bloom simulation
+5. Mirror Bloom  — Kaleidoscope with rotating frequency bars
+6. Heartbeat     — EKG line + concentric shockwaves
+7. DNA Helix     — Rotating 3D-perspective double helix
+8. Sand Mandala  — Chladni/Lissajous sacred geometry
+
+AUDIO DATA (computed every frame from AnalyserNode):
+frequencyData, timeData = Uint8Array[256]
+bass = avg bins 0-10 | mid = avg bins 11-100
+treble = avg bins 101-255 | energy = overall avg
+
+VISUALIZER INTERFACE (all styles + plugins must implement):
+{ init(canvas, audioCtx, analyser),
+  render(freqData, timeData, bass, mid, treble, energy, time),
+  destroy() }
+
+AI PLUGIN SYSTEM:
+- User copies master prompt → pastes into ChatGPT/Gemini → gets JS code
+- User pastes code into app → runs inside sandboxed iframe
+- Plugin must expose window.VisualizerPlugin with above interface
+- iframe sandbox="allow-scripts", postMessage audio data every frame
+
+EXPORT ENGINE:
+canvas.captureStream(30fps) + AudioContext MediaStreamDestination
+→ combined MediaStream → MediaRecorder → WebM blob → download
+
+UI DESIGN:
+Dark theme: #0A0A0F bg, #7B2FBE accent, #E040FB glow
+Fonts: Space Grotesk (display) + Inter (body)
+3 screens: Upload → Player (full canvas + floating controls) → Export panel
+
+START WITH Phase 1:
+Audio pipeline + Mirror Bloom style + play/pause/seek controls only.
+Get that working first before adding more styles or export.</code></pre>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
