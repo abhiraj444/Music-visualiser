@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeCanvas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A0A0F;
+      --surface: #13132A;
+      --accent: #7B2FBE;
+      --accent-glow: #E040FB;
+      --text: #F0F0F8;
+      --muted: #888899;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      width: 100vw;
+    }
+    h1, h2, h3, .display-font {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+    .screen {
+      position: absolute;
+      top: 0; left: 0; width: 100%; height: 100%;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .screen.active {
+      display: flex;
+    }
+    /* Upload Screen */
+    #upload-screen { z-index: 10; background: var(--bg); }
+    #upload-screen h1 {
+      font-size: 48px;
+      margin-bottom: 24px;
+      text-shadow: 0 0 20px var(--accent-glow);
+    }
+    .drop-zone {
+      border: 2px dashed var(--accent);
+      border-radius: 16px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .drop-zone:hover {
+      background: rgba(123, 47, 190, 0.1);
+      border-color: var(--accent-glow);
+    }
+    input[type="file"] { display: none; }
+
+    /* Player Screen */
+    #player-screen { z-index: 5; }
+    canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .controls {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(19, 19, 42, 0.8);
+      backdrop-filter: blur(10px);
+      padding: 16px;
+      border-radius: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 90%;
+      max-width: 500px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: opacity 0.3s;
+    }
+    .controls.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    button {
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    button:hover { background: var(--accent); }
+    .btn-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 20px; }
+    .btn-glow { box-shadow: 0 0 10px var(--accent-glow); border-color: var(--accent-glow); }
+
+    .timeline { flex-grow: 1; display: flex; align-items: center; gap: 8px; }
+    .timeline input { width: 100%; }
+    .time-display { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .style-switcher {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .style-switcher::-webkit-scrollbar { display: none; }
+    .style-pill {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid transparent;
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .style-pill.active {
+      background: rgba(123, 47, 190, 0.3);
+      border-color: var(--accent);
+      color: var(--accent-glow);
+    }
+
+    /* Export Panel */
+    #export-panel {
+      position: absolute;
+      bottom: -100%;
+      left: 0; width: 100%;
+      background: var(--surface);
+      border-top: 1px solid var(--accent);
+      padding: 24px;
+      z-index: 20;
+      border-radius: 24px 24px 0 0;
+      transition: bottom 0.3s;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    #export-panel.open { bottom: 0; }
+
+    /* Plugin Modal */
+    #plugin-modal {
+      position: absolute;
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 16px;
+      padding: 24px;
+      width: 90%; max-width: 600px;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    #plugin-modal.open { display: flex; }
+    .modal-overlay {
+      position: absolute; top:0; left:0; width:100%; height:100%;
+      background: rgba(0,0,0,0.8); z-index: 25; display: none;
+    }
+    .modal-overlay.open { display: block; }
+    textarea {
+      width: 100%; height: 200px; background: var(--bg); color: var(--text);
+      border: 1px solid var(--muted); border-radius: 8px; padding: 12px;
+      font-family: monospace;
+    }
+
+    .close-btn { position: absolute; top: 16px; right: 16px; background: none; border: none; font-size: 24px; color: var(--muted); cursor: pointer; }
+    .close-btn:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <!-- Upload Screen -->
+  <div id="upload-screen" class="screen active">
+    <h1>🎵 VibeCanvas</h1>
+    <div class="drop-zone" id="drop-zone">
+      <p>Drop music here or tap to upload</p>
+      <input type="file" id="file-input" accept="audio/*">
+    </div>
+  </div>
+
+  <!-- Player Screen -->
+  <div id="player-screen" class="screen">
+    <canvas id="visualizer-canvas" width="720" height="1280"></canvas>
+
+    <div class="controls" id="controls">
+      <div class="controls-row">
+        <button id="btn-plugin">AI Plugin</button>
+        <button class="btn-icon" id="btn-play-pause">▶</button>
+        <button id="btn-export" class="btn-glow">Export</button>
+      </div>
+      <div class="controls-row timeline">
+        <span class="time-display" id="time-current">0:00</span>
+        <input type="range" id="seek-bar" value="0" step="0.1">
+        <span class="time-display" id="time-total">0:00</span>
+      </div>
+      <div class="style-switcher" id="style-switcher">
+        <!-- Style pills will be generated here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Panel -->
+  <div id="export-panel">
+    <button class="close-btn" id="close-export">×</button>
+    <h2 class="display-font">Export to WhatsApp</h2>
+    <div class="controls-row">
+      <p>Select a 30s clip to record.</p>
+    </div>
+    <div class="controls-row timeline">
+      <span class="time-display" id="export-start-time">0:00</span>
+      <input type="range" id="export-start-bar" value="0" step="0.1">
+      <span class="time-display" id="export-duration">30s</span>
+    </div>
+    <div class="controls-row">
+      <button id="btn-preview">Preview Clip</button>
+      <button id="btn-record" class="btn-glow" style="border-color: #ff3366; box-shadow: 0 0 10px #ff3366;">Record</button>
+    </div>
+  </div>
+
+  <!-- AI Plugin Modal -->
+  <div class="modal-overlay" id="modal-overlay"></div>
+  <div id="plugin-modal">
+    <button class="close-btn" id="close-plugin">×</button>
+    <h2 class="display-font">AI Plugin</h2>
+    <p>Paste generated visualizer code here.</p>
+    <textarea id="plugin-code" placeholder="Paste window.VisualizerPlugin code..."></textarea>
+    <button id="btn-load-plugin">Load Plugin</button>
+  </div>
+
+  <iframe id="plugin-sandbox" sandbox="allow-scripts" style="display:none;"></iframe>
+
+  <script>
+    // --- STATE ---
+    let audioContext, analyser, sourceNode, audioBuffer;
+    let freqData, timeData;
+    let isPlaying = false;
+    let startTime = 0, pausedAt = 0;
+    let animationId;
+    let activeStyleIndex = 0;
+
+    // --- DOM ELEMENTS ---
+    const screens = {
+      upload: document.getElementById('upload-screen'),
+      player: document.getElementById('player-screen')
+    };
+    const fileInput = document.getElementById('file-input');
+    const dropZone = document.getElementById('drop-zone');
+    const canvas = document.getElementById('visualizer-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Controls
+    const btnPlayPause = document.getElementById('btn-play-pause');
+    const seekBar = document.getElementById('seek-bar');
+    const timeCurrent = document.getElementById('time-current');
+    const timeTotal = document.getElementById('time-total');
+    const playerControls = document.getElementById('controls');
+
+    // --- FORMAT TIME ---
+    function formatTime(secs) {
+      if (isNaN(secs)) return '0:00';
+      const m = Math.floor(secs / 60);
+      const s = Math.floor(secs % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // --- AUDIO ENGINE ---
+    async function initAudio(file) {
+      audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioContext.createAnalyser();
+      analyser.fftSize = 512;
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+      timeData = new Uint8Array(analyser.fftSize);
+
+      const arrayBuffer = await file.arrayBuffer();
+      audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+
+      seekBar.max = audioBuffer.duration;
+      timeTotal.textContent = formatTime(audioBuffer.duration);
+
+      showScreen('player');
+      startPlayback(0);
+
+      VisualizerRuntime.init();
+      loop();
+    }
+
+    function startPlayback(offset) {
+      if (sourceNode) sourceNode.disconnect();
+      sourceNode = audioContext.createBufferSource();
+      sourceNode.buffer = audioBuffer;
+      sourceNode.connect(analyser);
+      analyser.connect(audioContext.destination);
+
+      sourceNode.start(0, offset);
+      startTime = audioContext.currentTime - offset;
+      pausedAt = 0;
+      isPlaying = true;
+      btnPlayPause.textContent = '⏸';
+
+      cancelAnimationFrame(animationId);
+      loop();
+
+      sourceNode.onended = () => {
+        if (isPlaying && audioContext.currentTime - startTime >= audioBuffer.duration) {
+          isPlaying = false;
+          btnPlayPause.textContent = '▶';
+          pausedAt = 0;
+          seekBar.value = 0;
+          cancelAnimationFrame(animationId);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      };
+    }
+
+    function togglePlayPause() {
+      if (!audioBuffer) return;
+      if (audioContext.state === 'suspended') audioContext.resume();
+
+      if (isPlaying) {
+        sourceNode.stop();
+        pausedAt = audioContext.currentTime - startTime;
+        isPlaying = false;
+        btnPlayPause.textContent = '▶';
+      } else {
+        startPlayback(pausedAt);
+      }
+    }
+
+    btnPlayPause.addEventListener('click', togglePlayPause);
+
+    seekBar.addEventListener('input', (e) => {
+      const time = parseFloat(e.target.value);
+      timeCurrent.textContent = formatTime(time);
+      if (isPlaying) {
+        sourceNode.stop();
+        startPlayback(time);
+      } else {
+        pausedAt = time;
+      }
+    });
+
+    // --- FILE HANDLING ---
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) initAudio(e.target.files[0]);
+    });
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.background = 'rgba(123, 47, 190, 0.2)'; });
+    dropZone.addEventListener('dragleave', e => { e.preventDefault(); dropZone.style.background = 'transparent'; });
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.style.background = 'transparent';
+      if (e.dataTransfer.files[0]) initAudio(e.dataTransfer.files[0]);
+    });
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[name].classList.add('active');
+    }
+
+    // Canvas click to toggle controls
+    canvas.addEventListener('click', () => {
+      playerControls.classList.toggle('hidden');
+    });
+
+    // --- VISUALIZERS ---
+    const Aurora = {
+      init(canvas, ctx) {
+        this.canvas = canvas;
+        this.ctx = ctx;
+        this.lines = [];
+        for(let i=0; i<3; i++) {
+          this.lines.push({ offset: i * 100, speed: 0.002 + i*0.001 });
+        }
+      },
+      render(freqData, timeData, bass, mid, treble, energy, time) {
+        this.ctx.fillStyle = 'rgba(10, 10, 15, 0.3)';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        // Starfield
+        this.ctx.fillStyle = 'white';
+        for(let i=0; i<20; i++) {
+          if (Math.random() > 0.9) {
+            this.ctx.fillRect(Math.random() * this.canvas.width, Math.random() * this.canvas.height, 1, 1);
+          }
+        }
+
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+
+        this.lines.forEach((line, idx) => {
+          this.ctx.beginPath();
+          for(let x=0; x<=w; x+=20) {
+            const dataIndex = Math.floor((x / w) * 100);
+            const val = freqData[dataIndex] || 0;
+
+            const wave1 = Math.sin(x * 0.01 + time + line.offset);
+            const wave2 = Math.cos(x * 0.02 - time * 0.5);
+
+            const y = h * 0.6 + wave1 * 50 + wave2 * 30 - (val * 1.5) - (bass * 0.5);
+
+            if(x === 0) this.ctx.moveTo(x, y);
+            else this.ctx.lineTo(x, y);
+          }
+
+          this.ctx.lineTo(w, h);
+          this.ctx.lineTo(0, h);
+
+          const gradient = this.ctx.createLinearGradient(0, h*0.3, 0, h);
+          const hue = 260 + (idx * 40) - (energy * 0.2);
+          gradient.addColorStop(0, `hsla(${hue}, 80%, 60%, 0.5)`);
+          gradient.addColorStop(1, `hsla(${hue}, 80%, 20%, 0)`);
+
+          this.ctx.fillStyle = gradient;
+          this.ctx.fill();
+        });
+      },
+      destroy() {}
+    };
+
+    const PulseCity = {
+      init(canvas, ctx) {
+        this.canvas = canvas;
+        this.ctx = ctx;
+        this.buildings = [];
+        for(let i=0; i<30; i++) {
+          this.buildings.push({
+            x: (canvas.width / 30) * i,
+            w: (canvas.width / 30) - 2,
+            baseH: 50 + Math.random() * 150,
+            freqBin: Math.floor(Math.random() * 60)
+          });
+        }
+      },
+      render(freqData, timeData, bass, mid, treble, energy, time) {
+        this.ctx.fillStyle = '#0A0015';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        const h = this.canvas.height;
+        const ground = h * 0.8;
+
+        // Rain
+        this.ctx.strokeStyle = `rgba(100, 200, 255, ${0.1 + energy/500})`;
+        this.ctx.beginPath();
+        for(let i=0; i<50 + energy; i++) {
+          const x = Math.random() * this.canvas.width;
+          const y = Math.random() * h;
+          const len = 10 + energy * 0.1;
+          this.ctx.moveTo(x, y);
+          this.ctx.lineTo(x - len*0.2, y + len);
+        }
+        this.ctx.stroke();
+
+        this.buildings.forEach(b => {
+          const val = freqData[b.freqBin];
+          const height = b.baseH + val * 2;
+
+          // Building
+          this.ctx.fillStyle = '#050010';
+          this.ctx.fillRect(b.x, ground - height, b.w, height);
+
+          // Neon Edge
+          this.ctx.strokeStyle = `hsl(280, 100%, ${20 + val/2}%)`;
+          this.ctx.lineWidth = 2;
+          this.ctx.strokeRect(b.x, ground - height, b.w, height);
+
+          // Reflection
+          this.ctx.fillStyle = `hsla(280, 100%, 50%, ${val/1000})`;
+          this.ctx.fillRect(b.x, ground, b.w, height * 0.5);
+        });
+
+        // Ground line
+        this.ctx.fillStyle = '#E040FB';
+        this.ctx.fillRect(0, ground, this.canvas.width, 2 + bass/50);
+      },
+      destroy() {}
+    };
+
+    const GalaxyCore = {
+      init(canvas, ctx) {
+        this.canvas = canvas;
+        this.ctx = ctx;
+        this.particles = [];
+        this.cx = canvas.width / 2;
+        this.cy = canvas.height / 2;
+
+        for(let i=0; i<1500; i++) {
+          this.particles.push({
+            angle: Math.random() * Math.PI * 2,
+            radius: Math.random() * 400 + 20,
+            speed: (Math.random() - 0.5) * 0.02,
+            size: Math.random() * 2 + 0.5,
+            freqBin: Math.floor(Math.random() * 100)
+          });
+        }
+      },
+      render(freqData, timeData, bass, mid, treble, energy, time) {
+        this.ctx.fillStyle = 'rgba(5, 5, 10, 0.3)';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        const shockwave = bass * 1.5;
+
+        // Core glow
+        const radGrad = this.ctx.createRadialGradient(this.cx, this.cy, 0, this.cx, this.cy, 100 + shockwave);
+        radGrad.addColorStop(0, `hsla(300, 100%, 70%, ${energy/255})`);
+        radGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        this.ctx.fillStyle = radGrad;
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        this.particles.forEach(p => {
+          const val = freqData[p.freqBin];
+          p.angle += p.speed + (energy / 50000);
+
+          let currentRadius = p.radius + shockwave * (100 / p.radius);
+          if (currentRadius < 10) currentRadius = 10;
+
+          const x = this.cx + Math.cos(p.angle) * currentRadius;
+          const y = this.cy + Math.sin(p.angle) * currentRadius;
+
+          this.ctx.fillStyle = `hsl(${200 + val}, 80%, 60%)`;
+          this.ctx.beginPath();
+          this.ctx.arc(x, y, p.size + val/100, 0, Math.PI * 2);
+          this.ctx.fill();
+        });
+      },
+      destroy() {}
+    };
+
+    const InkDrop = {
+      init(canvas, ctx) {
+        this.canvas = canvas;
+        this.ctx = ctx;
+        this.drops = [];
+      },
+      render(freqData, timeData, bass, mid, treble, energy, time) {
+        this.ctx.fillStyle = 'rgba(10, 10, 15, 0.05)'; // slight trail
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        if (bass > 180 && Math.random() > 0.8) {
+          this.drops.push({
+            x: Math.random() * this.canvas.width,
+            y: Math.random() * this.canvas.height,
+            r: 5,
+            maxR: 50 + Math.random() * 100,
+            hue: Math.random() * 360,
+            life: 1
+          });
+        }
+
+        for (let i = this.drops.length - 1; i >= 0; i--) {
+          const d = this.drops[i];
+          d.r += 2 + energy * 0.02;
+          d.life -= 0.02;
+
+          if (d.life <= 0) {
+            this.drops.splice(i, 1);
+            continue;
+          }
+
+          const grad = this.ctx.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r);
+          grad.addColorStop(0, `hsla(${d.hue}, 80%, 50%, ${d.life * 0.5})`);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+          this.ctx.fillStyle = grad;
+          this.ctx.beginPath();
+          this.ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          this.ctx.fill();
+        }
+      },
+      destroy() {}
+    };
+
+    const MirrorBloom = {
+      init(canvas, ctx) {
+        this.canvas = canvas;
+        this.ctx = ctx;
+        this.cx = canvas.width / 2;
+        this.cy = canvas.height / 2;
+        this.rotation = 0;
+      },
+      render(freqData, timeData, bass, mid, treble, energy, time) {
+        this.ctx.fillStyle = 'rgba(10, 10, 15, 0.2)';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        this.rotation += 0.002 + (energy / 255) * 0.02;
+
+        const folds = 6;
+        const radiusBase = 50 + bass * 0.5;
+
+        this.ctx.save();
+        this.ctx.translate(this.cx, this.cy);
+        this.ctx.rotate(this.rotation);
+
+        for (let i = 0; i < folds; i++) {
+          this.ctx.save();
+          this.ctx.rotate((Math.PI * 2 / folds) * i);
+
+          this.ctx.beginPath();
+          for (let j = 0; j < 60; j++) {
+            const val = freqData[j];
+            const r = radiusBase + val * 1.5;
+            const theta = (j / 60) * (Math.PI / folds);
+
+            const x = Math.cos(theta) * r;
+            const y = Math.sin(theta) * r;
+
+            if (j === 0) this.ctx.moveTo(x, y);
+            else this.ctx.lineTo(x, y);
+          }
+
+          const hue = (time * 10 + energy) % 360;
+          this.ctx.strokeStyle = `hsl(${hue}, 80%, 60%)`;
+          this.ctx.lineWidth = 2 + (energy / 255) * 3;
+          this.ctx.stroke();
+
+          this.ctx.restore();
+        }
+        this.ctx.restore();
+      },
+      destroy() {}
+    };
+
+    const Heartbeat = {
+      init(canvas, ctx) {
+        this.canvas = canvas;
+        this.ctx = ctx;
+        this.cx = canvas.width / 2;
+        this.cy = canvas.height / 2;
+        this.shockwaves = [];
+      },
+      render(freqData, timeData, bass, mid, treble, energy, time) {
+        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        if (bass > 200 && Math.random() > 0.8) {
+          this.shockwaves.push({ r: 50, life: 1 });
+        }
+
+        for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+          const sw = this.shockwaves[i];
+          sw.r += 10 + energy * 0.1;
+          sw.life -= 0.03;
+          if (sw.life <= 0) {
+            this.shockwaves.splice(i, 1);
+            continue;
+          }
+          this.ctx.strokeStyle = `rgba(255, 50, 100, ${sw.life})`;
+          this.ctx.lineWidth = 2;
+          this.ctx.beginPath();
+          this.ctx.arc(this.cx, this.cy, sw.r, 0, Math.PI * 2);
+          this.ctx.stroke();
+        }
+
+        this.ctx.strokeStyle = '#fff';
+        this.ctx.lineWidth = 3;
+        this.ctx.beginPath();
+
+        const w = this.canvas.width;
+        for (let i = 0; i < 256; i++) {
+          const x = (i / 256) * w;
+          const y = this.cy + (timeData[i] - 128) * 2;
+          if (i === 0) this.ctx.moveTo(x, y);
+          else this.ctx.lineTo(x, y);
+        }
+        this.ctx.stroke();
+      },
+      destroy() {}
+    };
+
+    const DNAHelix = {
+      init(canvas, ctx) {
+        this.canvas = canvas;
+        this.ctx = ctx;
+        this.cx = canvas.width / 2;
+        this.nodes = 40;
+      },
+      render(freqData, timeData, bass, mid, treble, energy, time) {
+        this.ctx.fillStyle = '#05050A';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        const h = this.canvas.height;
+        const step = h / this.nodes;
+
+        for (let i = 0; i < this.nodes; i++) {
+          const y = i * step;
+          const val = freqData[i * 2] || 0;
+
+          const angle = time * 2 + i * 0.2;
+          const radius = 100 + val * 0.5;
+
+          const x1 = this.cx + Math.cos(angle) * radius;
+          const x2 = this.cx + Math.cos(angle + Math.PI) * radius;
+
+          const z1 = Math.sin(angle);
+          const z2 = Math.sin(angle + Math.PI);
+
+          this.ctx.strokeStyle = `rgba(100, 150, 255, 0.3)`;
+          this.ctx.beginPath();
+          this.ctx.moveTo(x1, y);
+          this.ctx.lineTo(x2, y);
+          this.ctx.stroke();
+
+          const drawNode = (x, z, hue) => {
+            const scale = (z + 2) / 3;
+            this.ctx.fillStyle = `hsl(${hue}, 80%, ${40 + scale * 20}%)`;
+            this.ctx.beginPath();
+            this.ctx.arc(x, y, 3 * scale + (val * 0.05), 0, Math.PI * 2);
+            this.ctx.fill();
+          };
+
+          const hueBase = 200 + (val / 255) * 60;
+          if (z1 > z2) {
+            drawNode(x2, z2, hueBase + 180);
+            drawNode(x1, z1, hueBase);
+          } else {
+            drawNode(x1, z1, hueBase);
+            drawNode(x2, z2, hueBase + 180);
+          }
+        }
+      },
+      destroy() {}
+    };
+
+    const SandMandala = {
+      init(canvas, ctx) {
+        this.canvas = canvas;
+        this.ctx = ctx;
+        this.cx = canvas.width / 2;
+        this.cy = canvas.height / 2;
+        this.particles = [];
+        for (let i = 0; i < 3000; i++) {
+          this.particles.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height });
+        }
+      },
+      render(freqData, timeData, bass, mid, treble, energy, time) {
+        this.ctx.fillStyle = 'rgba(5, 5, 5, 0.1)';
+        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+        const a = 1 + (bass / 255) * 5;
+        const b = 2 + (mid / 255) * 5;
+
+        this.ctx.fillStyle = '#E5C07B';
+        this.particles.forEach(p => {
+          const nx = (p.x - this.cx) / 100;
+          const ny = (p.y - this.cy) / 100;
+
+          // Chladni approximation
+          const force = Math.cos(a * nx) * Math.cos(b * ny) - Math.cos(b * nx) * Math.cos(a * ny);
+
+          p.x += Math.sin(force) * 2;
+          p.y += Math.cos(force) * 2;
+
+          // Reset if out of bounds or high energy
+          if (p.x < 0 || p.x > this.canvas.width || p.y < 0 || p.y > this.canvas.height || (energy > 200 && Math.random() > 0.9)) {
+            p.x = Math.random() * this.canvas.width;
+            p.y = Math.random() * this.canvas.height;
+          }
+
+          this.ctx.fillRect(p.x, p.y, 1.5, 1.5);
+        });
+      },
+      destroy() {}
+    };
+
+    const styles = [
+      { name: 'Aurora', impl: Aurora },
+      { name: 'Pulse City', impl: PulseCity },
+      { name: 'Galaxy Core', impl: GalaxyCore },
+      { name: 'Ink Drop', impl: InkDrop },
+      { name: 'Mirror Bloom', impl: MirrorBloom },
+      { name: 'Heartbeat', impl: Heartbeat },
+      { name: 'DNA Helix', impl: DNAHelix },
+      { name: 'Sand Mandala', impl: SandMandala }
+    ];
+
+    const styleSwitcher = document.getElementById('style-switcher');
+
+    function buildStyleSwitcher() {
+      styleSwitcher.innerHTML = '';
+      styles.forEach((style, index) => {
+        const pill = document.createElement('div');
+        pill.className = `style-pill ${index === activeStyleIndex ? 'active' : ''}`;
+        pill.textContent = style.name;
+        pill.addEventListener('click', () => {
+          styles[activeStyleIndex].impl.destroy();
+          activeStyleIndex = index;
+          styles[activeStyleIndex].impl.init(canvas, ctx);
+          buildStyleSwitcher();
+        });
+        styleSwitcher.appendChild(pill);
+      });
+    }
+
+    const VisualizerRuntime = {
+      init() {
+        buildStyleSwitcher();
+        styles[activeStyleIndex].impl.init(canvas, ctx);
+      },
+      render(time) {
+        if (!isPlaying && pausedAt === 0) return;
+
+        analyser.getByteFrequencyData(freqData);
+        analyser.getByteTimeDomainData(timeData);
+
+        let bassSum = 0, midSum = 0, trebleSum = 0, energySum = 0;
+        for (let i = 0; i < 256; i++) {
+          const val = freqData[i];
+          energySum += val;
+          if (i <= 10) bassSum += val;
+          else if (i <= 100) midSum += val;
+          else if (i <= 255) trebleSum += val;
+        }
+        const bass = bassSum / 11;
+        const mid = midSum / 90;
+        const treble = trebleSum / 155;
+        const energy = energySum / 256;
+
+        styles[activeStyleIndex].impl.render(freqData, timeData, bass, mid, treble, energy, time);
+
+        // Plugin Bridge
+        if (styles[activeStyleIndex].impl === SandboxPluginImpl) {
+          const iframe = document.getElementById('plugin-sandbox');
+          iframe.contentWindow.postMessage({
+            type: 'AUDIO_FRAME',
+            frequencyData: Array.from(freqData),
+            timeData: Array.from(timeData),
+            bass, mid, treble, energy, currentTime: time
+          }, '*');
+        }
+      }
+    };
+
+    // --- AI PLUGIN SYSTEM ---
+    const btnPlugin = document.getElementById('btn-plugin');
+    const pluginModal = document.getElementById('plugin-modal');
+    const modalOverlay = document.getElementById('modal-overlay');
+    const closePlugin = document.getElementById('close-plugin');
+    const btnLoadPlugin = document.getElementById('btn-load-plugin');
+    const pluginCode = document.getElementById('plugin-code');
+    const pluginSandbox = document.getElementById('plugin-sandbox');
+
+    btnPlugin.addEventListener('click', () => {
+      pluginModal.classList.add('open');
+      modalOverlay.classList.add('open');
+    });
+
+    closePlugin.addEventListener('click', () => {
+      pluginModal.classList.remove('open');
+      modalOverlay.classList.remove('open');
+    });
+
+    const SandboxPluginImpl = {
+      init(canvas, ctx) {},
+      render(freqData, timeData, bass, mid, treble, energy, time) {
+        // Handled via postMessage in loop
+      },
+      destroy() {}
+    };
+
+    btnLoadPlugin.addEventListener('click', () => {
+      const code = pluginCode.value;
+      if(!code) return;
+
+      const srcDocContent = `
+        <script>
+          ${code}
+
+          let canvas, ctx;
+          window.addEventListener('message', (e) => {
+            if (e.data.type === 'INIT') {
+              canvas = document.createElement('canvas');
+              canvas.width = 720;
+              canvas.height = 1280;
+              ctx = canvas.getContext('2d');
+              if(window.VisualizerPlugin) {
+                window.VisualizerPlugin.init(canvas, null, null);
+                window.parent.postMessage({ type: 'PLUGIN_LOADED', plugin: { name: window.VisualizerPlugin.name, styles: window.VisualizerPlugin.styles } }, '*');
+              }
+            } else if (e.data.type === 'AUDIO_FRAME' && window.VisualizerPlugin) {
+              window.VisualizerPlugin.render(
+                new Uint8Array(e.data.frequencyData),
+                new Uint8Array(e.data.timeData),
+                e.data.bass, e.data.mid, e.data.treble, e.data.energy, e.data.currentTime
+              );
+              // Send image data back to main canvas
+              const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              window.parent.postMessage({ type: 'RENDER_FRAME', imgData }, '*');
+            }
+          });
+        <\/script>
+      `;
+
+      pluginSandbox.srcdoc = srcDocContent;
+
+      pluginSandbox.onload = () => {
+        pluginSandbox.contentWindow.postMessage({ type: 'INIT' }, '*');
+      };
+    });
+
+    window.addEventListener('message', (e) => {
+      if (e.data.type === 'PLUGIN_LOADED') {
+        alert('Plugin Loaded: ' + e.data.plugin.name);
+
+        // Add to styles
+        const existingIdx = styles.findIndex(s => s.name === e.data.plugin.name);
+        const newStyle = { name: e.data.plugin.name, impl: SandboxPluginImpl };
+
+        if (existingIdx >= 0) {
+          styles[existingIdx] = newStyle;
+        } else {
+          styles.push(newStyle);
+        }
+
+        buildStyleSwitcher();
+        activeStyleIndex = styles.length - 1;
+        styles[activeStyleIndex].impl.init(canvas, ctx);
+        buildStyleSwitcher();
+
+        pluginModal.classList.remove('open');
+        modalOverlay.classList.remove('open');
+      } else if (e.data.type === 'RENDER_FRAME') {
+        if (styles[activeStyleIndex].impl === SandboxPluginImpl) {
+          ctx.putImageData(e.data.imgData, 0, 0);
+        }
+      }
+    });
+
+    function loop() {
+      if (isPlaying) {
+        const time = audioContext.currentTime - startTime;
+        seekBar.value = time;
+        timeCurrent.textContent = formatTime(time);
+        VisualizerRuntime.render(time);
+
+        // Export Auto-stop
+        if (isExporting && time >= exportEndTime) {
+          stopExport();
+        }
+      } else if (pausedAt > 0) {
+        VisualizerRuntime.render(pausedAt);
+      }
+      animationId = requestAnimationFrame(loop);
+    }
+
+    // --- EXPORT ENGINE ---
+    const btnExport = document.getElementById('btn-export');
+    const exportPanel = document.getElementById('export-panel');
+    const closeExport = document.getElementById('close-export');
+    const exportStartBar = document.getElementById('export-start-bar');
+    const exportStartTimeDisplay = document.getElementById('export-start-time');
+    const exportDurationDisplay = document.getElementById('export-duration');
+    const btnPreview = document.getElementById('btn-preview');
+    const btnRecord = document.getElementById('btn-record');
+
+    let isExporting = false;
+    let exportRecorder = null;
+    let exportChunks = [];
+    let exportEndTime = 0;
+
+    btnExport.addEventListener('click', () => {
+      exportStartBar.max = Math.max(0, audioBuffer.duration - 30);
+      exportPanel.classList.add('open');
+      playerControls.classList.add('hidden');
+    });
+
+    closeExport.addEventListener('click', () => {
+      exportPanel.classList.remove('open');
+      playerControls.classList.remove('hidden');
+    });
+
+    exportStartBar.addEventListener('input', (e) => {
+      const start = parseFloat(e.target.value);
+      exportStartTimeDisplay.textContent = formatTime(start);
+      const duration = Math.min(30, audioBuffer.duration - start);
+      exportDurationDisplay.textContent = Math.round(duration) + 's';
+
+      if (isPlaying) sourceNode.stop();
+      startPlayback(start);
+      sourceNode.stop(audioContext.currentTime + duration);
+      isPlaying = false; // Just playing for preview pause
+    });
+
+    btnPreview.addEventListener('click', () => {
+      const start = parseFloat(exportStartBar.value);
+      const duration = Math.min(30, audioBuffer.duration - start);
+      if (isPlaying) {
+        sourceNode.stop();
+        isPlaying = false;
+        btnPlayPause.textContent = '▶';
+      }
+      startPlayback(start);
+      // Automatically pause preview at the end
+      setTimeout(() => {
+        if(isPlaying) togglePlayPause();
+      }, duration * 1000);
+    });
+
+    btnRecord.addEventListener('click', () => {
+      if (isExporting) return;
+      isExporting = true;
+      btnRecord.textContent = 'Recording...';
+
+      const start = parseFloat(exportStartBar.value);
+      const duration = Math.min(30, audioBuffer.duration - start);
+      exportEndTime = start + duration;
+
+      if (isPlaying) sourceNode.stop();
+
+      const canvasStream = canvas.captureStream(30);
+      const audioDest = audioContext.createMediaStreamDestination();
+
+      sourceNode = audioContext.createBufferSource();
+      sourceNode.buffer = audioBuffer;
+      sourceNode.connect(analyser);
+      analyser.connect(audioContext.destination);
+      analyser.connect(audioDest);
+
+      const combined = new MediaStream([
+        ...canvasStream.getVideoTracks(),
+        ...audioDest.stream.getAudioTracks()
+      ]);
+
+      exportRecorder = new MediaRecorder(combined, {
+        mimeType: 'video/webm;codecs=vp9,opus',
+        videoBitsPerSecond: 2500000
+      });
+
+      exportChunks = [];
+      exportRecorder.ondataavailable = e => exportChunks.push(e.data);
+      exportRecorder.onstop = () => {
+        const blob = new Blob(exportChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'vibecanvas-clip.webm';
+        a.click();
+
+        btnRecord.textContent = 'Record';
+      };
+
+      exportRecorder.start();
+
+      sourceNode.start(0, start);
+      startTime = audioContext.currentTime - start;
+      pausedAt = 0;
+      isPlaying = true;
+    });
+
+    function stopExport() {
+      isExporting = false;
+      if (exportRecorder && exportRecorder.state !== 'inactive') {
+        exportRecorder.stop();
+      }
+      if (isPlaying) {
+        sourceNode.stop();
+        isPlaying = false;
+        btnPlayPause.textContent = '▶';
+        pausedAt = exportEndTime;
+      }
+    }
+  </script>
+</body>
+</html>
